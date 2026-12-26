@@ -1,62 +1,35 @@
-# Overview
+# Node.js Examples
 
-Scripts written in Node.js for EEG and Petal API testing.
+Scripts written for Node.js that receive data from Petal Metrics 1.1.0.
 
-## Recommended Installation
+## Installation
 
-We use Node.js 10.15.3, but any later version will probably also work.
+Node.js. Tested with version 23. The scripts need no packages.
 
-Install the dependencies:
+## Scripts
 
-```
-npm install
-```
+### osc_receive.js
 
-Run a script. Examples:
+Prints each OSC message. Petal Metrics sends OSC to `127.0.0.1` on port `9000` by default.
 
 ```
-node api_lsl_call_loop.js -n SimulatedEEGStream -k $API_KEY
-node api_preprocess.js -k $API_KEY
-node lsl_receive.js -n SimulatedEEGStream
-node lsl_stream.js -s 256
+node osc_receive.js
+node osc_receive.js --address /muse/eeg
 ```
 
-## API Overview
+Git Bash on Windows rewrites an argument that starts with a slash. Use PowerShell or the Command Prompt with the `--address` option.
 
-There is a single endpoint used to access the metrics API. The `api.js` file contains a function that will streamline this call, and all other api scripts make use of this function to log the output of that request to the console.
+### webhook_receive.js
 
-### api.js
+Prints each webhook batch. Set the webhook URL in Petal Metrics to `http://127.0.0.1:8765/`.
 
-This file provides a function to make Petal Metrics API calls.
+```
+node webhook_receive.js
+node webhook_receive.js --samples
+```
 
-### api_standalone.js
+## LSL
 
-This script contains an example of a Petal Metrics API call without connecting to any active LSL streams. You will need a valid developer API key to access.
+The LSL example is in the [Python folder](../python/README.md).
 
-Usage: node api_standalone.js -k $API_KEY
-
-### api_lsl_call_loop.js
-
-This script demonstrates how to receive an LSL stream and call the Petal API in an endless loop.
-
-Usage: `node api_lsl_call_loop.js -n SimulatedEEGStream -k $API_KEY`
-
-## LSL Script Overviews
-
-LSL, or lab streaming layer is a research focused EEG and marker streaming system that provides high resolution timestamps in addition to high frequency EEG streaming. It's not necessary to use this to stream or ingest data in order to access the API, but it can be used to stream device EEG data or simulate input/output from a device.
-
-### lsl_receive.js
-
-This script receives a 4 channel LSL EEG stream and prints it to console
-
-Usage: `node lsl_receive.js -n SimulatedEEGStream`
-
-### lsl_stream.js
-
-This script streams 4 channels of EEG data at a selected sample rate. It can
-stream randomly generated data, or from a CSV file with any header where the
-first 4 columns represent channels 1-4.
-
-Usage:
-  * random EEG data at 256Hz: `node lsl_stream.js -s 256`
-  * from a CSV file at 256Hz: `node lsl_stream.js -s 256 -f ../example_data.csv`
+The formats are in the [main README](../README.md).

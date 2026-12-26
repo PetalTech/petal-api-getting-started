@@ -1,34 +1,40 @@
 '''
-This script receives a Petal formatted LSL stream and prints it to the console.
+Receive one LSL stream from Petal Metrics and print each sample.
 
-Usage: python lsl_receive.py -n PetalStream_eeg
-valid LSL stream names for use with petal streaming apps:
-    * PetalStream_gyroscope
-    * PetalStream_ppg
-    * PetalStream_telemetry
-    * PetalStream_eeg
-    * PetalStream_acceleration
-    * PetalStream_connection_status
+Usage:
+    python lsl_receive.py
+    python lsl_receive.py -n PetalMetrics_PPG
+
+Streams, with the default name prefix PetalMetrics:
+    PetalMetrics_EEG      4 channels: TP9, AF7, AF8, TP10    256 Hz
+    PetalMetrics_Accel    3 channels: x, y, z                 52 Hz
+    PetalMetrics_Gyro     3 channels: x, y, z                 52 Hz
+    PetalMetrics_PPG      3 channels: ambient, ir, red        64 Hz
+
+Samples carry Unix timestamps in seconds.
 '''
 import argparse
 
 import pylsl
 
-
 parser = argparse.ArgumentParser()
-parser.add_argument('-n', '--stream_name', type=str, required=True,
-                    default='PetalStream_eeg', help='the name of the LSL stream')
+parser.add_argument('-n', '--stream_name', default='PetalMetrics_EEG',
+                    help='name of the LSL stream')
+parser.add_argument('-w', '--wait', type=float, default=10.0,
+                    help='seconds to wait for the stream')
 args = parser.parse_args()
 
-# first resolve an EEG stream
-print(f'looking for a stream with name {args.stream_name}...')
-streams = pylsl.resolve_stream('name', args.stream_name)
+print(f'Looking for an LSL stream named {args.stream_name}...')
+streams = pylsl.resolve_byprop('name', args.stream_name, timeout=args.wait)
+if not streams:
+    found = sorted(info.name() for info in pylsl.resolve_streams(wait_time=2.0))
+    raise SystemExit(f'No stream named {args.stream_name}. Streams found: {found}')
 
-# create a new inlet to read from the stream
-if len(streams) == 0:
-    raise RuntimeError(f'Found no LSL streams with name {args.stream_name}')
-inlet = pylsl.StreamInlet(streams[0])
+info = streams[0]
+print(f'Found {info.name()}: {info.channel_count()} channels at {info.nominal_srate():g} Hz')
 
+# processing_flags=0 keeps the timestamps exactly as Petal Metrics sent them.
+inlet = pylsl.StreamInlet(info, processing_flags=0)
 while True:
     sample, timestamp = inlet.pull_sample()
-    print(timestamp, sample)
+    print(f'{timestamp:.6f}', ' '.join(f'{value:.3f}' for value in sample))
