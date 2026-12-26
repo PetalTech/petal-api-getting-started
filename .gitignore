@@ -1,3 +1,4 @@
 python/eeg_venv
 nodejs/node_modules
-python/__pycache__
+__pycache__/
+*.pyc

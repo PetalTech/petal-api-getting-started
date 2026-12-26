@@ -1,74 +1,64 @@
-/**
- * This script receives a Petal formatted LSL stream and prints it to the console.
- * 
- * Usage: node webhook_receive.js -p 14739 -i localhost
- * The root path '/' will listen for all events. Example payload for 'metricsJson':
- * {
- *  'action': {
- *      'value': {
- *          'artifact_detect': {
- *              'channel1': 'artifact',
- *              'channel2': 'artifact',
- *              'channel3': 'artifact',
- *              'channel4': 'artifact'
- *          },
- *          bandpower: {
- *            channel1: {
- *              '0': 20.88662778423314,
- *              '1': 47.681796906634396,
- *              '2': 52.49722928091861,
- *              '3': 80.58513408010214
- *            },
- *            channel2: {
- *              '0': 10.954671304955088,
- *              '1': 27.76331742324538,
- *              '2': 36.1206198231319,
- *              '3': 35.02804073557742
- *            },
- *            channel3: {
- *              '0': 38.02791333015509,
- *              '1': 85.29277913777635,
- *              '2': 83.80068133441219,
- *              '3': 156.39622267856817
- *            },
- *            channel4: {
- *              '0': 20.88662778423314,
- *              '1': 47.681796906634396,
- *              '2': 52.49722928091861,
- *              '3': 80.58513408010214
- *            }
- *          },
- *          'blink': {'blink': 0},
- *          'eye': {'eye': 0}
- *      },
- *      'time': 1214.697467542195
- *   },
- *   'type': 'metricsJson'
- * }
+/*
+ * Receive the webhook output of Petal Metrics and print each batch.
+ *
+ * Usage:
+ *   node webhook_receive.js
+ *   node webhook_receive.js --port 8765 --samples
+ *
+ * Set the webhook URL in Petal Metrics to http://127.0.0.1:8765/
+ *
+ * Petal Metrics sends each batch as an HTTP POST with a JSON body:
+ *   {
+ *     "timestamp": 1769527845.123,
+ *     "device_id": "",
+ *     "sensor_type": "eeg",
+ *     "samples": [
+ *       {"ts": 1769527845.123, "data": [-12.5, 8.3, -5.1, 15.2]},
+ *       {"ts": 1769527845.127, "data": [-11.8, 9.1, -4.8, 14.9]}
+ *     ]
+ *   }
+ *
+ * sensor_type is eeg, accelerometer, gyroscope, or ppg. Times are Unix seconds.
+ * The default batch holds 10 samples. A reply with a 2xx status marks a batch
+ * as delivered.
+ *
+ * This script needs no packages.
  */
-const express = require("express");
-const router = express.Router();
-const app = express();
-const bodyParser = require('body-parser');
-const { Command } = require('commander');
+const http = require('http');
 
-app.use(bodyParser.urlencoded());
-app.use(bodyParser.json());
+function option(name, fallback) {
+  const index = process.argv.indexOf(`--${name}`);
+  return index > -1 ? process.argv[index + 1] : fallback;
+}
 
-const program = new Command();
-program
-.requiredOption('-p, --port <int>', 'topic of OSC stream to log')
-.requiredOption('-i, --ip <str>', 'topic of OSC stream to log')
-program.parse(process.argv);
-const { port, ip } = program;
+const ip = option('ip', '127.0.0.1');
+const port = Number(option('port', 8765));
+const printSamples = process.argv.includes('--samples');
 
-app.use("/", router);
-
-app.post('/', (req, res) => {
-  console.log(req.body);
-  return res.status(200);
+const server = http.createServer((request, response) => {
+  if (request.method !== 'POST') {
+    response.writeHead(405).end();
+    return;
+  }
+  const chunks = [];
+  request.on('data', (chunk) => chunks.push(chunk));
+  request.on('end', () => {
+    response.writeHead(200, { 'Content-Length': 0 }).end();
+    let batch;
+    try {
+      batch = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    } catch (error) {
+      console.log('Received a body that is not JSON');
+      return;
+    }
+    const samples = batch.samples || [];
+    console.log(`${batch.sensor_type}: ${samples.length} samples, first ts ${batch.timestamp}`);
+    if (printSamples) {
+      for (const sample of samples) console.log('   ', sample.ts, sample.data);
+    }
+  });
 });
 
-app.listen(port, ip, () => {
-  console.log(`listening for petal webhooks on port ${ip}:${port}`);
+server.listen(port, ip, () => {
+  console.log(`Listening for webhook batches on http://${ip}:${port}/`);
 });

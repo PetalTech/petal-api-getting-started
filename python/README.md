@@ -1,69 +1,82 @@
-# Overview
+# Python Examples
 
-Scripts written in Python3 for EEG and Petal API testing.
+Scripts written in Python 3 that receive data from Petal Metrics 1.1.0.
 
-## Recommended Installation
+## Installation
 
-For python, we use 3.8.5, but any later 3+ version will probably work.
-
-Create a virtualenv:
+Python 3. Tested with version 3.10.
 
 ```
-pip install venv
-python3 -m venv eeg_venv
-# activate the venv according to your OS
-# Windows example:
-. ./eeg_venv/scripts/Activate
+python -m venv eeg_venv
+```
+
+Activate the environment. On Windows:
+
+```
+eeg_venv\Scripts\activate
+```
+
+On macOS and Linux:
+
+```
+source eeg_venv/bin/activate
+```
+
+Install the packages.
+
+```
 pip install -r requirements.txt
 ```
 
-Run a script. Examples:
+`python-osc` serves the OSC scripts. `pylsl` serves the LSL scripts. The webhook script and the recording reader need no packages.
+
+## Scripts
+
+### osc_receive.py
+
+Prints each OSC message. Petal Metrics sends OSC to `127.0.0.1` on port `9000` by default.
 
 ```
-python api_lsl_call_loop.py -n SimulatedEEGStream -k $API_KEY
-python api_bandpower.py -k $API_KEY
-python lsl_stream.py
-python lsl_receive.py -n SimulatedEEGStream
+python osc_receive.py
+python osc_receive.py -a /muse/eeg
 ```
 
-## File & Script Overviews
-
-## API Overview
-
-There is a single endpoint used to access the metrics API. The `api.py` file contains a function that will streamline this call, and all other api scripts make use of this function to log the output of that request to the console.
-
-### api.py
-
-This file provides a function to make Petal Metrics API calls.
-
-### api_standalone.py
-
-This script contains an example of a Petal Metrics API call without connecting to any active LSL streams. You will need a valid developer API key to access.
-
-Usage: python api_standalone.py -k $API_KEY
-
-### api_lsl_call_loop.py
-
-This script demonstrates how to receive an LSL stream and call the Petal API in an endless loop.
-
-Usage: `python api_lsl_call_loop.py -n SimulatedEEGStream -k $API_KEY`
-
-## LSL Script Overviews
-
-LSL, or lab streaming layer is a research focused EEG and marker streaming system that provides high resolution timestamps in addition to high frequency EEG streaming. It's not necessary to use this to stream or ingest data in order to access the API, but it can be used to stream device EEG data or simulate input/output from a device.
+Git Bash on Windows rewrites an argument that starts with a slash. Use PowerShell or the Command Prompt with the `-a` option.
 
 ### lsl_receive.py
 
-This script receives a 4 channel LSL EEG stream and prints it to console
+Prints each sample of one LSL stream. The default stream is `PetalMetrics_EEG`.
 
-Usage: `python lsl_receive.py -n SimulatedEEGStream`
+```
+python lsl_receive.py
+python lsl_receive.py -n PetalMetrics_PPG
+```
 
-### lsl_stream.py
+### webhook_receive.py
 
-This script streams 4 channels of EEG data at a selected sample rate. It can
-stream randomly generated data, or from a CSV file with any header where the
-first 4 columns represent channels 1-4.
+Prints each webhook batch. Set the webhook URL in Petal Metrics to `http://127.0.0.1:8765/`.
 
-Usage:
-  * random EEG data at 256Hz: `python lsl_stream.py -s 256`
-  * from a CSV file at 256Hz: `python lsl_stream.py -s 256 -f ../example_data.csv`
+```
+python webhook_receive.py
+python webhook_receive.py --samples
+```
+
+### read_recording.py
+
+Reads a recording's info file and its CSV files. Prints the row count and the row rate of each file.
+
+```
+python read_recording.py path/to/Muse-1A2B_2026-01-27_15-30-45_info.json
+```
+
+### simulate_metrics.py
+
+Sends random data in the formats and at the rates Petal Metrics uses. It needs no headset.
+
+```
+python simulate_metrics.py --osc --lsl
+python simulate_metrics.py --webhook http://127.0.0.1:8765/
+python simulate_metrics.py --osc -f ../example_data.csv -t 30
+```
+
+The formats are in the [main README](../README.md).

@@ -1,78 +1,40 @@
 '''
-This script receives a Petal formatted OSC stream and prints it to the console.
+Receive the OSC output of Petal Metrics and print each message.
 
-Usage: python osc_receive.py -t /PetalStream/eeg
+Usage:
+    python osc_receive.py
+    python osc_receive.py -a /muse/eeg -p 9000
 
-valid OSC topics for use with petal streaming apps:
-    * /PetalStream/gyroscope
-    * /PetalStream/ppg
-    * /PetalStream/telemetry
-    * /PetalStream/eeg
-    * /PetalStream/acceleration
-    * /PetalStream/connection_status
+Petal Metrics sends OSC over UDP to 127.0.0.1 on port 9000 by default.
+
+Addresses and arguments, all 32-bit floats:
+    /muse/eeg            TP9, AF7, AF8, TP10 in microvolts, 256 messages per second
+    /muse/eeg/tp9        one channel value. Also /af7, /af8, and /tp10
+    /muse/acc            x, y, z in g, about 52 messages per second
+    /muse/gyro           x, y, z in degrees per second, about 52 messages per second
+    /muse/ppg            ambient, ir, red, 64 messages per second
+    /muse/ppg/ambient    one channel value. Also /ir and /red
 '''
 import argparse
-import math
 
-import pythonosc.dispatcher
-import pythonosc.osc_server
-
-
-def print_petal_stream_handler(unused_addr, *args):
-    '''
-    Every stream is preceded by these data points:
-        * int: sample ID
-        * int: unix timestamp (whole number)
-        * float: unix timestamp (decimal)
-        * int: LSL timestamp (whole number)
-        * float: LSL timestamp (decimal)
-
-    The next set of data in the transmission follow these formats:
-    telemetry:
-        * float: battery level
-        * float: temperature
-        * float: fuel gauge voltage
-    EEG:
-        * float: channel 1
-        * float: channel 2
-        * float: channel 3
-        * float: channel 4
-    acceleration and gyroscope:
-        * float: x
-        * float: y
-        * float: z
-    ppg:
-        * float: ambient
-        * float: IR
-        * float: red
-    connection_status:
-        * int: connected (0 or 1)
-    '''
-    sample_id = args[0]
-    unix_ts = args[1] + args[2]
-    lsl_ts = args[3] + args[4]
-    data = args[5:]
-    print(
-        f'sample_id: {sample_id}, unix_ts: {unix_ts}, '
-        f'lsl_ts: {lsl_ts}, data: {data}'
-    )
-
+from pythonosc.dispatcher import Dispatcher
+from pythonosc.osc_server import BlockingOSCUDPServer
 
 parser = argparse.ArgumentParser()
-parser.add_argument('-i', '--ip', type=str, required=False,
-                    default="127.0.0.1", help="The ip to listen on")
-parser.add_argument('-p', '--udp_port', type=str, required=False, default=14739,
-                    help="The UDP port to listen on")
-parser.add_argument('-t', '--topic', type=str, required=False,
-                    default='/PetalStream/eeg', help="The topic to print")
+parser.add_argument('-i', '--ip', default='127.0.0.1', help='address to listen on')
+parser.add_argument('-p', '--port', type=int, default=9000, help='UDP port to listen on')
+parser.add_argument('-a', '--address', default='/muse/*',
+                    help='OSC address pattern to print, such as /muse/eeg')
 args = parser.parse_args()
 
-dispatcher = pythonosc.dispatcher.Dispatcher()
-dispatcher.map(args.topic, print_petal_stream_handler)
 
-server = pythonosc.osc_server.ThreadingOSCUDPServer(
-    (args.ip, args.udp_port),
-    dispatcher
-)
-print("Serving on {}".format(server.server_address))
+def print_message(address, *values):
+    print(address, ' '.join(f'{value:.3f}' for value in values))
+
+
+dispatcher = Dispatcher()
+dispatcher.map(args.address, print_message)
+
+server = BlockingOSCUDPServer((args.ip, args.port), dispatcher)
+print(f'Listening for OSC on {args.ip}:{args.port}, printing {args.address}')
 server.serve_forever()
