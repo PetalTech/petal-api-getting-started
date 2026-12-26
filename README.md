@@ -94,10 +94,6 @@ python simulate_metrics.py --osc --lsl --webhook http://127.0.0.1:8765/
 - The OSC, LSL, and webhook scripts were tested on Windows 11 with Python 3.10 and Node.js 23, against `simulate_metrics.py`.
 - `read_recording.py` was tested on a recording from Petal Metrics 1.1.0.
 
-## Other Folders
-
-The `unity` folder holds examples from 2021. They are untested with Petal Metrics 1.1.0.
-
 ## Documentation
 
 - [OSC Streaming](https://docs.petal.tech/features/osc-streaming)
