@@ -1,6 +1,6 @@
 # Node.js Examples
 
-Scripts written for Node.js that receive data from Petal Metrics 1.1.0.
+Scripts written for Node.js that receive data from Petal Metrics 1.1.1.
 
 ## Installation
 

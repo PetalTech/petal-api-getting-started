@@ -5,14 +5,14 @@ Usage:
     python read_recording.py path/to/Muse-1A2B_2026-01-27_15-30-45_info.json
 
 A recording is one EEG file, up to three sensor files, and one info file:
-    <device>_<time>.csv          sample_id, unix_timestamp, ms_timestamp, TP9, AF7, AF8, TP10
-    <device>_<time>_ppg.csv      sample_id, unix_timestamp, ambient, ir, red
-    <device>_<time>_acc.csv      sample_id, unix_timestamp, x, y, z
-    <device>_<time>_gyro.csv     sample_id, unix_timestamp, x, y, z
+    <device>_<time>.csv          sample_id, unix_timestamp, ms_timestamp, TP9, AF7, AF8, TP10, lsl_timestamp
+    <device>_<time>_ppg.csv      sample_id, unix_timestamp, ambient, ir, red, lsl_timestamp
+    <device>_<time>_acc.csv      sample_id, unix_timestamp, x, y, z, lsl_timestamp
+    <device>_<time>_gyro.csv     sample_id, unix_timestamp, x, y, z, lsl_timestamp
     <device>_<time>_info.json    the files, their sample rates, and the EEG filter
 
-The sample_id column gives the sample order. Timestamps from consecutive
-Bluetooth packets can overlap.
+The sample_id column gives the sample order. Neither timestamp column steps
+backward within a file.
 '''
 import argparse
 import csv

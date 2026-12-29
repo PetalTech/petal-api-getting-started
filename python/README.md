@@ -1,6 +1,6 @@
 # Python Examples
 
-Scripts written in Python 3 that receive data from Petal Metrics 1.1.0.
+Scripts written in Python 3 that receive data from Petal Metrics 1.1.1.
 
 ## Installation
 

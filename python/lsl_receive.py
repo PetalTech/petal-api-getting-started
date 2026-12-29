@@ -11,7 +11,7 @@ Streams, with the default name prefix PetalMetrics:
     PetalMetrics_Gyro     3 channels: x, y, z                 52 Hz
     PetalMetrics_PPG      3 channels: ambient, ir, red        64 Hz
 
-Samples carry Unix timestamps in seconds.
+Each sample carries a timestamp from the LSL clock, in seconds.
 '''
 import argparse
 
