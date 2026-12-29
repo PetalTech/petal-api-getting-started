@@ -2,7 +2,7 @@
 
 Example scripts that receive data from Petal Metrics, the desktop application for Muse headsets.
 
-Petal Metrics 1.1.0 sends EEG, PPG, accelerometer, and gyroscope data over OSC, LSL, and webhook. It records the same data to CSV files. Each script in this repository reads one of those outputs.
+Petal Metrics 1.1.1 sends EEG, PPG, accelerometer, and gyroscope data over OSC, LSL, and webhook. It records the same data to CSV files. Each script in this repository reads one of those outputs.
 
 Works with the Muse 2 and Muse S. We haven't tested the Muse S Athena yet.
 
@@ -35,7 +35,7 @@ Petal Metrics sends OSC over UDP to `127.0.0.1` on port `9000` by default. Every
 
 ### LSL
 
-The default stream name prefix is `PetalMetrics`. Samples carry Unix timestamps in seconds.
+The default stream name prefix is `PetalMetrics`. Each sample carries a timestamp from the LSL clock, in seconds.
 
 | Stream | Channels | Nominal rate |
 |--------|----------|--------------|
@@ -62,8 +62,8 @@ Petal Metrics sends batches of samples to a URL as HTTP POST requests with a JSO
 
 | Field | Description |
 |-------|-------------|
-| `timestamp` | Unix time of the first sample in the batch |
-| `device_id` | Empty in 1.1.0 |
+| `timestamp` | Unix time of the first sample in the batch, in seconds |
+| `device_id` | Empty in 1.1.1 |
 | `sensor_type` | `eeg`, `accelerometer`, `gyroscope`, or `ppg` |
 | `samples` | A list of entries with `ts` and `data` |
 
@@ -73,13 +73,13 @@ A recording is one EEG file, up to three sensor files, and one info file. CSV re
 
 | File | Columns |
 |------|---------|
-| `<device>_<time>.csv` | `sample_id`, `unix_timestamp`, `ms_timestamp`, `TP9`, `AF7`, `AF8`, `TP10` |
-| `<device>_<time>_ppg.csv` | `sample_id`, `unix_timestamp`, `ambient`, `ir`, `red` |
-| `<device>_<time>_acc.csv` | `sample_id`, `unix_timestamp`, `x`, `y`, `z` |
-| `<device>_<time>_gyro.csv` | `sample_id`, `unix_timestamp`, `x`, `y`, `z` |
+| `<device>_<time>.csv` | `sample_id`, `unix_timestamp`, `ms_timestamp`, `TP9`, `AF7`, `AF8`, `TP10`, `lsl_timestamp` |
+| `<device>_<time>_ppg.csv` | `sample_id`, `unix_timestamp`, `ambient`, `ir`, `red`, `lsl_timestamp` |
+| `<device>_<time>_acc.csv` | `sample_id`, `unix_timestamp`, `x`, `y`, `z`, `lsl_timestamp` |
+| `<device>_<time>_gyro.csv` | `sample_id`, `unix_timestamp`, `x`, `y`, `z`, `lsl_timestamp` |
 | `<device>_<time>_info.json` | The files, their sample rates, their columns, and the EEG filter settings |
 
-The last sample of each Bluetooth packet is stamped with the packet's arrival time, in Unix time. Earlier samples in the packet are spaced back at the sample rate. Timestamps from consecutive packets can overlap. The `sample_id` column gives the sample order.
+Petal Metrics spreads the samples of each Bluetooth packet evenly between the previous packet's arrival and this packet's arrival. The last sample of each packet carries the packet's arrival time. The first packet after a pause or a reconnect spreads its samples across its nominal duration. The nominal duration is the packet's sample count divided by the sample rate. `unix_timestamp` reads the computer's clock. `lsl_timestamp` reads the LSL clock and equals the timestamp the LSL outlet sends. Neither column steps backward within a file. The `sample_id` column gives the sample order.
 
 ## Running With No Headset
 
@@ -92,7 +92,7 @@ python simulate_metrics.py --osc --lsl --webhook http://127.0.0.1:8765/
 ## Tested
 
 - The OSC, LSL, and webhook scripts were tested on Windows 11 with Python 3.10 and Node.js 23, against `simulate_metrics.py`.
-- `read_recording.py` was tested on a recording from Petal Metrics 1.1.0.
+- `read_recording.py` was tested on a recording from Petal Metrics 1.1.1.
 
 ## Documentation
 

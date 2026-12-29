@@ -77,7 +77,8 @@ def send(sensor, values):
         for channel, value in zip(OSC_CHANNELS.get(sensor, ()), values):
             osc_client.send_message(f'{OSC_ADDRESS[sensor]}/{channel}', value)
     if sensor in outlets:
-        outlets[sensor].push_sample(values, now)
+        # Petal Metrics stamps LSL samples with the LSL clock.
+        outlets[sensor].push_sample(values, pylsl.local_clock())
     if args.webhook:
         batch = batches[sensor]
         batch.append({'ts': now, 'data': values})
