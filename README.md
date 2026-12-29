@@ -79,7 +79,7 @@ A recording is one EEG file, up to three sensor files, and one info file. CSV re
 | `<device>_<time>_gyro.csv` | `sample_id`, `unix_timestamp`, `x`, `y`, `z`, `lsl_timestamp` |
 | `<device>_<time>_info.json` | The files, their sample rates, their columns, and the EEG filter settings |
 
-Petal Metrics spreads the samples of each Bluetooth packet evenly between the previous packet's arrival and this packet's arrival. The last sample of each packet carries the packet's arrival time. `unix_timestamp` reads the computer's clock. `lsl_timestamp` reads the LSL clock and equals the timestamp the LSL outlet sends. Neither column steps backward within a file. The `sample_id` column gives the sample order.
+Petal Metrics spreads the samples of each Bluetooth packet evenly between the previous packet's arrival and this packet's arrival. The last sample of each packet carries the packet's arrival time. The first packet after a pause or a reconnect spreads its samples across its nominal duration. The nominal duration is the packet's sample count divided by the sample rate. `unix_timestamp` reads the computer's clock. `lsl_timestamp` reads the LSL clock and equals the timestamp the LSL outlet sends. Neither column steps backward within a file. The `sample_id` column gives the sample order.
 
 ## Running With No Headset
 
